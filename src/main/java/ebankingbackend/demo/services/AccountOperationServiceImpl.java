@@ -92,6 +92,4 @@ public class AccountOperationServiceImpl implements AccountOperationService {
 
         return accountHistoryDTO;
     }
-
-
 }

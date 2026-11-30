@@ -13,8 +13,11 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.stream.Stream;
 
@@ -26,22 +29,24 @@ public class EBankingBackendApplication {
 	}
 
 	@Bean
-	@Profile("test")
+	// @Profile("test")
 	CommandLineRunner commandLineRunner(BankAccountService bankAccountService, CustomerService customerService, AccountOperationService accountOperationService) {
 		return args -> {
-			Stream.of("Hassan", "Yassine", "Aicha").forEach(name -> {
+			Stream.of("Hassan", "Yassine", "Aicha", "Nawal").forEach(name -> {
 				CustomerDTO customer = new CustomerDTO();
 				customer.setName(name);
 				customer.setEmail(name.toLowerCase(Locale.ROOT) + "@gmail.com");
 				customerService.saveCustomer(customer);
 			});
 
-			customerService.listCustomer().forEach(customer -> {
+			Pageable sortedPageable = PageRequest.of(0, 10, Sort.by("name").ascending());
+
+			customerService.listCustomer(sortedPageable).getContent().forEach(customer -> {
                 try {
                     bankAccountService.saveCurrentBankAccount(Math.floor(Math.random() * 10000), 5000, customer.getId());
 					bankAccountService.saveSavingBankAccount(Math.floor(Math.random() * 1000), 5.5, customer.getId());
 
-					List<BankAccountDTO> bankAccounts = bankAccountService.bankAccountList();
+					Page<BankAccountDTO> bankAccounts = bankAccountService.bankAccountList(PageRequest.of(0, 10));
 
 					bankAccounts
 							.forEach(bankAccount -> {

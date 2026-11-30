@@ -391,3 +391,22 @@ mockMvc.perform(post("/customers")
 verify(customerService).getCustomer(1L);
 ```
 
+## Amélioration de l'application
+
+Amélioration de l'application conformément au cour sur le dépot : [Java interview review](https://github.com/iliasse-e/java-interview-review)
+
+### Pagination
+
+Remplacer les ``List`` par `Pageable` et `Page<T>`.
+
+
+### Résolution du piège N+1
+
+Ajout du ``@EntityGraph`` pour éviter les requêtes SQL multiples.
+
+### Gestion des cascades lors de la suppression d'un compte/utilisateur
+```java
+@OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
+```
+
+### Gestion des erreurs

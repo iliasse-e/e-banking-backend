@@ -4,9 +4,9 @@ import ebankingbackend.demo.dtos.BankAccountDTO;
 import ebankingbackend.demo.exceptions.BankAccountNotFoundException;
 import ebankingbackend.demo.services.BankAccountService;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/bankaccount")
@@ -15,8 +15,13 @@ public class BankAccountController {
     private BankAccountService bankAccountService;
 
     @GetMapping
-    public List<BankAccountDTO> bankAccounts() {
-        return bankAccountService.bankAccountList();
+    public Page<BankAccountDTO> bankAccounts(Pageable pageable) {
+        return bankAccountService.bankAccountList(pageable);
+    }
+
+    @GetMapping("/activated")
+    public Page<BankAccountDTO> activatedBankAccounts(Pageable pageable) {
+        return bankAccountService.getActivatedAccounts(pageable);
     }
 
     @GetMapping("/{id}")
@@ -38,6 +43,11 @@ public class BankAccountController {
     @DeleteMapping("/{id}")
     public void deleteCustomer(@PathVariable(name = "id") Long id) {
         bankAccountService.deleteBankAccount(id);
+    }
+
+    @GetMapping("/sql+1")
+    public void testPlusOne() {
+        bankAccountService.testGetCustomersWithExcessiveReq();
     }
 
 }

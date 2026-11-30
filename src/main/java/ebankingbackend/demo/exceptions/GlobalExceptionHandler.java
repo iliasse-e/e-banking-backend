@@ -28,4 +28,9 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(Map.of("errors", errors));
     }
 
+    @ExceptionHandler(BalanceNotYetAvailableException.class)
+    public ResponseEntity<String> handleBalanceNotYetAvailable(BalanceNotYetAvailableException ex) {
+        return new ResponseEntity<>(ex.getMessage(), HttpStatus.FORBIDDEN);
+    }
+
 }

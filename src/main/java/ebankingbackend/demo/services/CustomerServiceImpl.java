@@ -9,6 +9,8 @@ import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -48,13 +50,13 @@ public class CustomerServiceImpl implements CustomerService {
     }
 
     @Override
-    public List<CustomerDTO> listCustomer() {
+    public Page<CustomerDTO> listCustomer(Pageable pageable) {
         log.info("Fetching all customers");
-        List<Customer> customers = customerRepository.findAll();
-        List<CustomerDTO> customersDTO = customers
-                .stream().map(customer -> customerMapper.toDto(customer))
-                .collect(Collectors.toList());
-        log.info("Found {} customers", customersDTO.size());
+        Page<Customer> customers = customerRepository.findAll(pageable);
+        Page<CustomerDTO> customersDTO = customers
+                .map(customer -> customerMapper.toDto(customer));
+
+        log.info("Found {} customers", customersDTO.getTotalElements());
         return customersDTO;
     }
 

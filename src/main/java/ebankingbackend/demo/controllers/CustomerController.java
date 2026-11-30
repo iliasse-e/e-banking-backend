@@ -6,6 +6,8 @@ import ebankingbackend.demo.services.CustomerService;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,9 +20,9 @@ public class CustomerController {
     private CustomerService customerService;
 
     @GetMapping
-    public List<CustomerDTO> customers() {
+    public Page<CustomerDTO> customers(Pageable pageable) {
         log.info("GET /customers - Listing all customers");
-        return customerService.listCustomer();
+        return customerService.listCustomer(pageable);
     }
 
     @GetMapping("/{id}")

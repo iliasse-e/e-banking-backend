@@ -4,8 +4,11 @@ import ebankingbackend.demo.dtos.BankAccountDTO;
 import ebankingbackend.demo.dtos.CurrentAccountDTO;
 import ebankingbackend.demo.dtos.SavingAccountDTO;
 import ebankingbackend.demo.exceptions.BalanceNotSufficientException;
+import ebankingbackend.demo.exceptions.BalanceNotYetAvailableException;
 import ebankingbackend.demo.exceptions.BankAccountNotFoundException;
 import ebankingbackend.demo.exceptions.CustomerNotFoundException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
@@ -23,11 +26,18 @@ public interface BankAccountService {
 
     void transfer(String accountIdSource, String accountIdDestination, double amount) throws BankAccountNotFoundException, BalanceNotSufficientException;
 
-    List<BankAccountDTO> bankAccountList();
+    Page<BankAccountDTO> bankAccountList(Pageable pageable);
 
     void deleteBankAccount(Long id);
 
     BankAccountDTO saveBankAccount(BankAccountDTO dto);
 
     BankAccountDTO updateBankAccount(BankAccountDTO dto) throws BankAccountNotFoundException;
+
+    double getAccountBalance(String accountId) throws BankAccountNotFoundException, BalanceNotYetAvailableException;
+
+    Page<BankAccountDTO> getActivatedAccounts(Pageable pageable);
+
+    void testGetCustomersWithExcessiveReq();
+
 }

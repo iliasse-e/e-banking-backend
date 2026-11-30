@@ -7,6 +7,7 @@ import ebankingbackend.demo.entities.*;
 import ebankingbackend.demo.enums.AccountStatus;
 import ebankingbackend.demo.enums.OperationType;
 import ebankingbackend.demo.exceptions.BalanceNotSufficientException;
+import ebankingbackend.demo.exceptions.BalanceNotYetAvailableException;
 import ebankingbackend.demo.exceptions.BankAccountNotFoundException;
 import ebankingbackend.demo.exceptions.CustomerNotFoundException;
 import ebankingbackend.demo.mappers.CurrentAccountMapperImpl;
@@ -19,12 +20,13 @@ import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -44,11 +46,8 @@ public class BankAccountServiceImpl implements BankAccountService {
 
     @Override
     public CurrentAccountDTO saveCurrentBankAccount(double initialBalance, double overDraft, Long customerId) throws CustomerNotFoundException {
-        Customer customer = customerRepository.findById(customerId).orElse(null);
-
-        if (customer == null) {
-            throw new CustomerNotFoundException("Customer not found");
-        }
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new CustomerNotFoundException("Customer not found"));
 
         CurrentAccount bankAccount = new CurrentAccount();
         bankAccount.setId(UUID.randomUUID().toString());
@@ -66,11 +65,8 @@ public class BankAccountServiceImpl implements BankAccountService {
 
     @Override
     public SavingAccountDTO saveSavingBankAccount(double initialBalance, double interestRate, Long customerId) throws CustomerNotFoundException {
-        Customer customer = customerRepository.findById(customerId).orElse(null);
-
-        if (customer == null) {
-            throw new CustomerNotFoundException("Customer not found");
-        }
+        Customer customer = customerRepository.findById(customerId)
+                .orElseThrow(() -> new CustomerNotFoundException("Customer not found"));
 
         SavingAccount bankAccount = new SavingAccount();
         bankAccount.setId(UUID.randomUUID().toString());
@@ -98,7 +94,8 @@ public class BankAccountServiceImpl implements BankAccountService {
     }
 
     private BankAccount getBankAccountEntity(String accountId) throws BankAccountNotFoundException {
-        return bankAccountRepository.findById(accountId).orElseThrow(() -> new BankAccountNotFoundException("BankAccount not found"));
+        return bankAccountRepository.findById(accountId)
+                .orElseThrow(() -> new BankAccountNotFoundException("BankAccount not found"));
     }
 
     @Override
@@ -117,7 +114,6 @@ public class BankAccountServiceImpl implements BankAccountService {
 
         bankAccount.setBalance(bankAccount.getBalance() - amount);
         bankAccountRepository.save(bankAccount);
-
     }
 
     @Override
@@ -143,17 +139,16 @@ public class BankAccountServiceImpl implements BankAccountService {
     }
 
     @Override
-    public List<BankAccountDTO> bankAccountList() {
+    public Page<BankAccountDTO> bankAccountList(Pageable pageable) {
         return bankAccountRepository
-                .findAll()
-                .stream()
+                .findAll(pageable)
                 .map(bankAccount -> {
                     if (bankAccount instanceof SavingAccount) {
                         return savingAccountMapper.toDto((SavingAccount) bankAccount);
                     } else {
                         return currentAccountMapper.toDto((CurrentAccount) bankAccount);
                     }
-                }).collect(Collectors.toList());
+                });
     }
 
     @Override
@@ -177,7 +172,9 @@ public class BankAccountServiceImpl implements BankAccountService {
 
     @Override
     public BankAccountDTO updateBankAccount(BankAccountDTO dto) throws BankAccountNotFoundException {
-        BankAccount account = bankAccountRepository.findById(dto.getId()).orElseThrow(() -> new BankAccountNotFoundException("Account not found"));
+        BankAccount account = bankAccountRepository.findById(dto.getId())
+                .orElseThrow(() -> new BankAccountNotFoundException("Account not found"));
+
         BeanUtils.copyProperties(dto, account);
 
         BankAccount updatedCustomer = bankAccountRepository.save(account);
@@ -192,6 +189,41 @@ public class BankAccountServiceImpl implements BankAccountService {
     @Override
     public void deleteBankAccount(Long id) {
         bankAccountRepository.deleteById(id.toString());
+    }
+
+    @Override
+    public double getAccountBalance(String accountId) throws BankAccountNotFoundException, BalanceNotYetAvailableException {
+        BankAccount account = bankAccountRepository.findById(accountId)
+                .orElseThrow(() -> new BankAccountNotFoundException("BankAccount not found"));
+
+        if (account.isFrozen()) {
+            throw new BalanceNotYetAvailableException("Account currently frozen");
+        }
+
+        return account.getBalance();
+    }
+
+    @Override
+    public Page<BankAccountDTO> getActivatedAccounts(Pageable pageable) {
+        return bankAccountRepository.findByStatus(AccountStatus.ACTIVATED, pageable)
+                .map(bankAccount -> {
+                    if (bankAccount instanceof SavingAccount) {
+                        return savingAccountMapper.toDto((SavingAccount) bankAccount);
+                    } else {
+                        return currentAccountMapper.toDto((CurrentAccount) bankAccount);
+                    }
+                });
+    }
+
+    @Override
+    public void testGetCustomersWithExcessiveReq() {
+        List<Customer> customers = customerRepository.findAll(); // Récupère tous les clients
+
+        for (Customer customer : customers) {
+            // Tu accèdes à la liste des comptes (chargée en LAZY par défaut)
+            System.out.println("Client : " + customer.getName() + " a " + customer.getBankAccounts().size() + " comptes.");
+        }
 
     }
+
 }

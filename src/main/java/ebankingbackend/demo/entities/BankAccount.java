@@ -23,6 +23,10 @@ public class BankAccount {
     private String currency;
     @ManyToOne
     private Customer customer;
-    @OneToMany(mappedBy = "bankAccount")
+    @OneToMany(mappedBy = "bankAccount", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<AccountOperation> accountOperations;
+
+    public boolean isFrozen() {
+        return this.status == AccountStatus.SUSPENDED;
+    }
 }

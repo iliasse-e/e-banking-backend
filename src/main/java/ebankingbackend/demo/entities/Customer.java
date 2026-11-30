@@ -18,6 +18,6 @@ public class Customer {
     @Column(unique = true, nullable = false)
     @Email
     private String email;
-    @OneToMany(mappedBy = "customer")
+    @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<BankAccount> bankAccounts;
 }
