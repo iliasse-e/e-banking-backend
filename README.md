@@ -410,3 +410,80 @@ Ajout du ``@EntityGraph`` pour éviter les requêtes SQL multiples.
 ```
 
 ### Gestion des erreurs
+
+
+## Implémentation de Spring Security
+
+Cette section retrace la mise en place progressive de la sécurité sur l'API **e-banking** avec **Spring Security 6** en architecture **stateless** (sans session HTTP côté serveur), avant la migration vers **Keycloak** (OAuth2 / OIDC Resource Server).
+
+---
+
+### Étape 1 : Ajouter `spring-boot-starter-security` dans `pom.xml`
+
+Dès l'ajout de la dépendance et avant même d'écrire une ligne de configuration :
+- **Verrouillage total par défaut :** Toutes les routes de l'application (endpoints métier, Swagger UI, etc.) sont protégées.
+- **Utilisateur temporaire généré :** En l'absence de configuration utilisateur personnalisée, Spring Security génère un utilisateur `user` et affiche un mot de passe temporaire dans les logs au démarrage.
+- **Comportement web par défaut :** Par défaut, Spring Security active un mode orienté application web traditionnelle (formulaire de connexion, gestion de session HTTP `JSESSIONID` et protection CSRF), à adapter pour une API REST consommée par un front Angular.
+
+---
+
+### Étape 2 : Écrire la `SecurityFilterChain` stateless + CORS
+
+Pour une API REST consommée par Angular :
+- Passage en mode **stateless** (`SessionCreationPolicy.STATELESS`) : aucune session HTTP n'est créée ni utilisée pour maintenir l'état d'authentification entre deux requêtes.
+- **Désactivation de `csrf`** : inutile dans ce contexte d'API REST stateless sans cookie de session classique.
+- **Configuration CORS globale** : permet au front Angular (`http://localhost:4200`) d'effectuer les requêtes *preflight* (`OPTIONS`) et d'envoyer les en-têtes nécessaires (notamment `Authorization` et `Content-Type`).
+
+La configuration de la chaîne de filtres (`SecurityFilterChain`) est centralisée dans `SecurityConfiguration`.
+
+---
+
+### Étape 3 : Implémenter `UserDetailsService` avec des utilisateurs de test
+
+`UserDetailsService` indique à Spring Security **comment charger un utilisateur** et exposer ses informations d'identité/droits lorsqu'une authentification par identifiants (`username` / `password`) est demandée.
+
+#### Cycle de chargement et de vérification
+1. Spring Security appelle `loadUserByUsername(username)`.
+2. La méthode renvoie un objet `UserDetails` contenant :
+    - le nom d'utilisateur (`username`),
+    - le mot de passe **encodé** (comparé au mot de passe fourni via `PasswordEncoder` avec `BCryptPasswordEncoder`),
+    - la liste des autorisations/rôles (`GrantedAuthority`, ex. `ROLE_CLIENT`, `ROLE_ADMIN`),
+    - l'état du compte (`enabled`, `accountNonLocked`, `accountNonExpired`, `credentialsNonExpired`).
+3. Si les identifiants sont valides, Spring Security construit un objet `Authentication` et le place dans le `SecurityContext` pour la durée de la requête.
+
+---
+
+### Étape 4 : Protéger les routes et contrôleurs par rôle (`hasRole` / `@PreAuthorize`)
+
+Une fois l'identité et les autorités (`GrantedAuthority`) chargées dans le `SecurityContext`, l'accès aux ressources est restreint selon les rôles (`CLIENT`, `ADMIN`) :
+- **Règles d'URL** dans `SecurityFilterChain` via `authorizeHttpRequests` (`hasRole(...)` / `hasAnyRole(...)`).
+    - *Point d'attention :* `User.withUsername(...).roles("CLIENT")` préfixe automatiquement l'autorité avec `ROLE_`. `hasRole("CLIENT")` ajoute aussi `ROLE_`, tandis que `hasAuthority(...)` attend le nom exact (`ROLE_CLIENT`).
+- **Sécurité au niveau des méthodes** via `@EnableMethodSecurity` sur la configuration et `@PreAuthorize(...)` directement sur les méthodes des contrôleurs ou services.
+- **Codes HTTP attendus :** `401 Unauthorized` si l'utilisateur n'est pas authentifié, `403 Forbidden` s'il est authentifié mais n'a pas le rôle requis, `200`/`201` si l'accès est autorisé.
+
+---
+
+### Étape 5 : Passer au JWT maison (authentification Bearer stateless)
+
+Cette étape remplace l'authentification par identifiants à chaque requête par un jeton **JWT (JSON Web Token)** signé côté serveur et transmis dans l'en-tête `Authorization: Bearer <token>`. Elle permet de maîtriser le cycle complet du jeton avant de déléguer l'émission des tokens à **Keycloak**.
+
+#### 1. Flux d'authentification et d'utilisation du jeton
+1. **Connexion (`POST /api/auth/login`) :** Le front envoie `{ "username": "...", "password": "..." }`.
+2. **Vérification des identifiants :** `AuthenticationManager` délègue la vérification à `UserDetailsService` + `PasswordEncoder` (`BCrypt`).
+3. **Émission du JWT (`JwtService`) :** Si l'authentification réussit, le serveur génère un jeton signé contenant notamment :
+    - `sub` (*subject*) : l'identifiant / nom d'utilisateur,
+    - `roles` : les rôles/autorités de l'utilisateur,
+    - `iat` / `exp` : dates d'émission et d'expiration.
+      Le jeton est renvoyé au client (ex. `{ "accessToken": "...", "tokenType": "Bearer" }`).
+4. **Appels authentifiés (`OncePerRequestFilter`) :** À chaque requête suivante, le front envoie `Authorization: Bearer <token>`. Un filtre personnalisé (`JwtAuthenticationFilter`) intercepte la requête **avant** `UsernamePasswordAuthenticationFilter`, vérifie la signature et l'expiration du jeton, reconstruit l'`Authentication` avec ses `GrantedAuthority` et alimente le `SecurityContextHolder` pour la requête en cours.
+
+#### 2. Composants mis en place
+- **`AuthController` (`POST /api/auth/login`) :** Point d'entrée d'authentification qui déclenche `AuthenticationManager` et retourne le JWT.
+- **`JwtService` :** Centralise la signature, la validation et l'extraction des claims (`sub`, `roles`, `exp`) à partir de la clé secrète.
+- **`JwtAuthenticationFilter` (`OncePerRequestFilter`) :** Extrait le jeton `Bearer`, valide le token, renseigne le `SecurityContextHolder` si le token est valide, ou laisse le contexte vide / nettoyé en cas de token invalide ou expiré (ce qui mènera à un `401 Unauthorized` sur les routes protégées).
+- **`SecurityConfiguration` :** Expose l'`AuthenticationManager`, autorise l'accès à `POST /api/auth/login` (en plus de `OPTIONS` et des routes Swagger/OpenAPI en dev), et enregistre `JwtAuthenticationFilter` dans la chaîne de filtres.
+
+#### 3. Points de vigilance & transition vers Keycloak
+- **Sécurité du secret et de l'expiration :** La clé de signature et la durée de vie du token (`expiration-ms`) doivent être externalisées dans la configuration (`application.yml` / variables d'environnement), jamais codées en dur en production.
+- **Stateless et expiration :** Si un token est expiré ou altéré, la requête est rejetée en `401` et le front doit rediriger vers la connexion / renouveler la session.
+- **Évolution vers Keycloak :** Lors de la bascule vers Keycloak, l'application Spring Boot passe en mode **OAuth2 Resource Server** : la gestion du login, la signature des JWT et la clé publique (via JWKS / `issuer-uri`) sont déléguées à Keycloak, et les rôles du token sont mappés vers les `GrantedAuthority` de Spring Security.

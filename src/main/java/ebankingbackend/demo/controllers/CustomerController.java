@@ -8,9 +8,8 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/customers")
@@ -19,12 +18,14 @@ import java.util.List;
 public class CustomerController {
     private CustomerService customerService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public Page<CustomerDTO> customers(Pageable pageable) {
         log.info("GET /customers - Listing all customers");
         return customerService.listCustomer(pageable);
     }
 
+    @PreAuthorize("hasAnyRole('CLIENT', 'ADMIN')")
     @GetMapping("/{id}")
     public CustomerDTO getCustomer(@PathVariable(name = "id") Long id) throws CustomerNotFoundException {
         log.info("GET /customers/{} - Fetching customer", id);
