@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 public class CustomerController {
     private CustomerService customerService;
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasRole('USER')")
     @GetMapping
     public Page<CustomerDTO> customers(Pageable pageable) {
         log.info("GET /customers - Listing all customers");
