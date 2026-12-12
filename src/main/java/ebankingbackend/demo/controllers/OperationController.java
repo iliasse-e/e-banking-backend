@@ -6,6 +6,7 @@ import ebankingbackend.demo.exceptions.BankAccountNotFoundException;
 import ebankingbackend.demo.exceptions.OperationNotFoundException;
 import ebankingbackend.demo.services.AccountOperationService;
 import lombok.AllArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -16,6 +17,7 @@ import java.util.List;
 public class OperationController {
     private AccountOperationService accountOperationService;
 
+    @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     public List<AccountOperationDTO> operations() {
         return accountOperationService.listOperation();

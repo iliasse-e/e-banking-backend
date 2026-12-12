@@ -32,12 +32,14 @@ public class CustomerController {
         return customerService.getCustomer(id);
     }
 
+    @PreAuthorize("hasAnyRole('CLIENT', 'ADMIN')")
     @PostMapping
     public CustomerDTO saveCustomer(@Valid @RequestBody CustomerDTO dto) {
         log.info("POST /customers - Creating customer with email: {}", dto.getEmail());
         return customerService.saveCustomer(dto);
     }
 
+    @PreAuthorize("hasAnyRole('CLIENT', 'ADMIN')")
     @PatchMapping("/{id}")
     public CustomerDTO updateCustomer(@PathVariable(name = "id") Long id, @Valid @RequestBody CustomerDTO dto) throws CustomerNotFoundException {
         log.info("PATCH /customers/{} - Updating customer", id);
@@ -45,6 +47,7 @@ public class CustomerController {
         return customerService.updateCustomer(dto);
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public void deleteCustomer(@PathVariable(name = "id") Long id) {
         log.info("DELETE /customers/{} - Deleting customer", id);
