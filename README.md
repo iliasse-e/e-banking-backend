@@ -487,3 +487,12 @@ Cette étape remplace l'authentification par identifiants à chaque requête par
 - **Sécurité du secret et de l'expiration :** La clé de signature et la durée de vie du token (`expiration-ms`) doivent être externalisées dans la configuration (`application.yml` / variables d'environnement), jamais codées en dur en production.
 - **Stateless et expiration :** Si un token est expiré ou altéré, la requête est rejetée en `401` et le front doit rediriger vers la connexion / renouveler la session.
 - **Évolution vers Keycloak :** Lors de la bascule vers Keycloak, l'application Spring Boot passe en mode **OAuth2 Resource Server** : la gestion du login, la signature des JWT et la clé publique (via JWKS / `issuer-uri`) sont déléguées à Keycloak, et les rôles du token sont mappés vers les `GrantedAuthority` de Spring Security.
+
+## Authentification avec Keycloak
+
+Pour gérer l'authentification et les rôles via Keycloak en développement local, un fichier `docker-compose.yml` a été ajouté à la racine du projet afin de lancer Keycloak sur le port `8180` (`start-dev`). Dans la console d'administration Keycloak, un realm dédié (`ebanking-realm`) a été créé avec un client public (`ebanking-frontend`), des rôles de realm (`CLIENT`, `ADMIN`) et un utilisateur de test associé à ces rôles.
+
+Côté serveur Spring Boot, la dépendance `spring-boot-starter-oauth2-resource-server` a été configurée avec `spring.security.oauth2.resourceserver.jwt.issuer-uri` pointant vers `http://localhost:8180/realms/ebanking-realm`. Dans la classe de configuration de sécurité, la méthode `securityFilterChain` a été modifiée pour :
+- retirer le filtre maison (`JwtAuthenticationFilter`) et l'endpoint de connexion interne (`/api/auth/login`) au profit de la validation des jetons JWT émis par Keycloak ;
+- conserver la politique `STATELESS`, la désactivation de `csrf`, la gestion `cors` et les règles d'accès par rôle (`/api/admin/**` et `/api/**`) ;
+- activer `.oauth2ResourceServer(oauth2 -> oauth2.jwt(...))` avec un `JwtAuthenticationConverter` personnalisé qui lit `realm_access.roles` dans le JWT et préfixe chaque rôle avec `ROLE_` pour Spring Security.
