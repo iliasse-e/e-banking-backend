@@ -25,21 +25,21 @@ public class CustomerController {
         return customerService.listCustomer(pageable);
     }
 
-    @PreAuthorize("hasAnyRole('CLIENT', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('CLIENT', 'USER', 'ADMIN')")
     @GetMapping("/{id}")
     public CustomerDTO getCustomer(@PathVariable(name = "id") Long id) throws CustomerNotFoundException {
         log.info("GET /customers/{} - Fetching customer", id);
         return customerService.getCustomer(id);
     }
 
-    @PreAuthorize("hasAnyRole('CLIENT', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('CLIENT', 'USER', 'ADMIN')")
     @PostMapping
     public CustomerDTO saveCustomer(@Valid @RequestBody CustomerDTO dto) {
         log.info("POST /customers - Creating customer with email: {}", dto.getEmail());
         return customerService.saveCustomer(dto);
     }
 
-    @PreAuthorize("hasAnyRole('CLIENT', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('CLIENT', 'USER', 'ADMIN')")
     @PatchMapping("/{id}")
     public CustomerDTO updateCustomer(@PathVariable(name = "id") Long id, @Valid @RequestBody CustomerDTO dto) throws CustomerNotFoundException {
         log.info("PATCH /customers/{} - Updating customer", id);
