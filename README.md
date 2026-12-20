@@ -496,3 +496,19 @@ Côté serveur Spring Boot, la dépendance `spring-boot-starter-oauth2-resource-
 - retirer le filtre maison (`JwtAuthenticationFilter`) et l'endpoint de connexion interne (`/api/auth/login`) au profit de la validation des jetons JWT émis par Keycloak ;
 - conserver la politique `STATELESS`, la désactivation de `csrf`, la gestion `cors` et les règles d'accès par rôle (`/api/admin/**` et `/api/**`) ;
 - activer `.oauth2ResourceServer(oauth2 -> oauth2.jwt(...))` avec un `JwtAuthenticationConverter` personnalisé qui lit `realm_access.roles` dans le JWT et préfixe chaque rôle avec `ROLE_` pour Spring Security.
+
+## Tests d'intégration (Testcontainers + PostgreSQL)
+
+Objectif : valider le SQL réel, la sécurité et les endpoints de bout en bout sans maintenir de mocks qui falsifient les données.
+
+### Ce qu'on a ajouté
+- **Dépendances (`pom.xml`)** : `testcontainers-bom`, `junit-jupiter`, `postgresql` (Testcontainers) et le driver JDBC PostgreSQL (`org.postgresql:postgresql`).
+- **Base commune (`AbstractIntegrationTest`)** : démarre un conteneur PostgreSQL via Docker et injecte dynamiquement l'URL, les identifiants et `ddl-auto` dans Spring.
+- **Tests d'intégration** : `BankAccountRepositoryIT` (`@DataJpaTest`) et `BankAccountControllerIT` (`@SpringBootTest` + `MockMvc`).
+- **Ajustements applicatifs** : retrait du `CommandLineRunner` bloquant sur le slice test, ajout d'un contrôleur pour l'API et d'un `@RestControllerAdvice` pour mapper les exceptions métier en codes HTTP (ex. `404`).
+
+### Prérequis & exécution
+- **Docker Desktop** actif (daemon démarré).
+- Lancer une classe de test d'intégration (ex. `BankAccountRepositoryIT` ou `BankAccountControllerIT`) depuis l'IDE ou Maven.
+
+Contrairement à des tests d'intégration classiques appuyés sur un fichier `application-test.properties` (souvent branché sur H2 ou une base locale fixe), **Testcontainers** démarre automatiquement une véritable instance PostgreSQL isolée dans Docker le temps de l'exécution. Cette approche élimine les écarts de comportement SQL entre l'environnement de test et la production (*dialect drift*) et garantit des tests reproductibles sur n'importe quelle machine ou pipeline CI sans base préconfigurée, en contrepartie d'un temps de démarrage légèrement supérieur lié à Docker.

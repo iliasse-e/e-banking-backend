@@ -2,6 +2,7 @@ package ebankingbackend.demo.controllers;
 
 import ebankingbackend.demo.dtos.BankAccountCreateDTO;
 import ebankingbackend.demo.dtos.BankAccountDTO;
+import ebankingbackend.demo.exceptions.BalanceNotYetAvailableException;
 import ebankingbackend.demo.exceptions.BankAccountNotFoundException;
 import ebankingbackend.demo.exceptions.CustomerNotFoundException;
 import ebankingbackend.demo.services.BankAccountService;
@@ -33,6 +34,12 @@ public class BankAccountController {
     @GetMapping("/{id}")
     public BankAccountDTO getBankAccount(@PathVariable(name = "id") String id) throws BankAccountNotFoundException {
         return bankAccountService.getBankAccount(id.toString());
+    }
+
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    @GetMapping("/{id}/balance")
+    public double getBankAccountBalance(@PathVariable(name = "id") String id) throws BankAccountNotFoundException, BalanceNotYetAvailableException {
+        return bankAccountService.getAccountBalance(id);
     }
 
     @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
