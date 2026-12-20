@@ -23,32 +23,38 @@ public class OperationController {
         return accountOperationService.listOperation();
     }
 
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @GetMapping("/{id}")
     public AccountOperationDTO getOperation(@PathVariable(name = "id") Long id) throws OperationNotFoundException {
         return accountOperationService.getOperation(id);
     }
 
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @PostMapping
     public AccountOperationDTO saveOperation(@RequestBody AccountOperationDTO dto) {
         return accountOperationService.saveOperation(dto);
     }
 
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @PatchMapping("/{id}")
     public AccountOperationDTO updateOperation(@PathVariable(name = "id") Long id, @RequestBody AccountOperationDTO dto) throws OperationNotFoundException {
         dto.setId(id);
         return accountOperationService.updateOperation(dto);
     }
 
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @DeleteMapping("/{id}")
     public void deleteOperation(@PathVariable(name = "id") Long id) {
         accountOperationService.deleteOperation(id);
     }
 
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @GetMapping("/{accountId}/history")
     public List<AccountOperationDTO> getHistory(@PathVariable(name = "accountId") String accountId) {
         return accountOperationService.accountHistory(accountId);
     }
 
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @GetMapping("/{accountId}/pageOperation")
     public AccountHistoryDTO getAccountHistory(
             @PathVariable(name = "accountId") String accountId,

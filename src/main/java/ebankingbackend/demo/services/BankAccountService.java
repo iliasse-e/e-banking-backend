@@ -1,5 +1,6 @@
 package ebankingbackend.demo.services;
 
+import ebankingbackend.demo.dtos.BankAccountCreateDTO;
 import ebankingbackend.demo.dtos.BankAccountDTO;
 import ebankingbackend.demo.dtos.CurrentAccountDTO;
 import ebankingbackend.demo.dtos.SavingAccountDTO;
@@ -30,7 +31,7 @@ public interface BankAccountService {
 
     void deleteBankAccount(Long id);
 
-    BankAccountDTO saveBankAccount(BankAccountDTO dto);
+    BankAccountDTO saveBankAccount(BankAccountCreateDTO dto) throws CustomerNotFoundException;
 
     BankAccountDTO updateBankAccount(BankAccountDTO dto) throws BankAccountNotFoundException;
 

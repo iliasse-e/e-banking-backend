@@ -18,28 +18,28 @@ import org.springframework.web.bind.annotation.*;
 public class CustomerController {
     private CustomerService customerService;
 
-    @PreAuthorize("hasRole('USER')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @GetMapping
     public Page<CustomerDTO> customers(Pageable pageable) {
         log.info("GET /customers - Listing all customers");
         return customerService.listCustomer(pageable);
     }
 
-    @PreAuthorize("hasAnyRole('CLIENT', 'USER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @GetMapping("/{id}")
     public CustomerDTO getCustomer(@PathVariable(name = "id") Long id) throws CustomerNotFoundException {
         log.info("GET /customers/{} - Fetching customer", id);
         return customerService.getCustomer(id);
     }
 
-    @PreAuthorize("hasAnyRole('CLIENT', 'USER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @PostMapping
     public CustomerDTO saveCustomer(@Valid @RequestBody CustomerDTO dto) {
         log.info("POST /customers - Creating customer with email: {}", dto.getEmail());
         return customerService.saveCustomer(dto);
     }
 
-    @PreAuthorize("hasAnyRole('CLIENT', 'USER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
     @PatchMapping("/{id}")
     public CustomerDTO updateCustomer(@PathVariable(name = "id") Long id, @Valid @RequestBody CustomerDTO dto) throws CustomerNotFoundException {
         log.info("PATCH /customers/{} - Updating customer", id);

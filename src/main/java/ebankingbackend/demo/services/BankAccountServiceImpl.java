@@ -1,5 +1,6 @@
 package ebankingbackend.demo.services;
 
+import ebankingbackend.demo.dtos.BankAccountCreateDTO;
 import ebankingbackend.demo.dtos.BankAccountDTO;
 import ebankingbackend.demo.dtos.CurrentAccountDTO;
 import ebankingbackend.demo.dtos.SavingAccountDTO;
@@ -11,7 +12,6 @@ import ebankingbackend.demo.exceptions.BalanceNotYetAvailableException;
 import ebankingbackend.demo.exceptions.BankAccountNotFoundException;
 import ebankingbackend.demo.exceptions.CustomerNotFoundException;
 import ebankingbackend.demo.mappers.CurrentAccountMapperImpl;
-import ebankingbackend.demo.mappers.CustomerMapperImpl;
 import ebankingbackend.demo.mappers.SavingAccountMapperImpl;
 import ebankingbackend.demo.repositories.AccountOperationRepository;
 import ebankingbackend.demo.repositories.BankAccountRepository;
@@ -39,7 +39,6 @@ public class BankAccountServiceImpl implements BankAccountService {
     private BankAccountRepository bankAccountRepository;
     private AccountOperationRepository accountOperationRepository;
     // Mappers
-    private CustomerMapperImpl customerMapper;
     private SavingAccountMapperImpl savingAccountMapper;
     private CurrentAccountMapperImpl currentAccountMapper;
 
@@ -152,21 +151,17 @@ public class BankAccountServiceImpl implements BankAccountService {
     }
 
     @Override
-    public BankAccountDTO saveBankAccount(BankAccountDTO dto) {
-        BankAccount entity;
-
-        if (dto instanceof SavingAccountDTO) {
-            entity = savingAccountMapper.toEntity((SavingAccountDTO) dto);
-        } else {
-            entity = currentAccountMapper.toEntity((CurrentAccountDTO) dto);
+    public BankAccountDTO saveBankAccount(BankAccountCreateDTO dto) throws CustomerNotFoundException {
+        if (dto == null || dto.getType() == null) {
+            throw new IllegalArgumentException("New account's type not specified");
         }
 
-        BankAccount savedEntity = bankAccountRepository.save(entity);
-
-        if (dto instanceof SavingAccountDTO) {
-            return savingAccountMapper.toDto((SavingAccount) savedEntity);
+        if ("SAVING".equalsIgnoreCase(dto.getType())) {
+            return saveSavingBankAccount(dto.getBalance(), dto.getInterestRate(), dto.getCustomerId());
+        } else if ("CURRENT".equalsIgnoreCase(dto.getType())) {
+            return saveCurrentBankAccount(dto.getBalance(), dto.getOverDraft(), dto.getCustomerId());
         } else {
-            return currentAccountMapper.toDto((CurrentAccount) savedEntity);
+            throw new IllegalArgumentException("Unsupported account type: " + dto.getType());
         }
     }
 
